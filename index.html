@@ -192,6 +192,12 @@ body::before {
 .qa-item:hover { border-color: rgba(160, 120, 24, 0.35); box-shadow: 0 4px 16px rgba(0,0,0,0.08); }
 .qa-item.open { border-color: rgba(160, 120, 24, 0.4); box-shadow: 0 4px 16px rgba(0,0,0,0.08); }
 .qa-question { padding: 1.2rem 1.5rem; display: flex; align-items: flex-start; gap: 14px; user-select: none; }
+
+.qa-question-text { padding-bottom: 0.6rem; color: var(--text-muted); font-size: 0.95rem; line-height: 1.7; border-left: 3px solid var(--accent-dim); padding-left: 1rem; margin-bottom: 0.2rem; }
+
+.qa-question-text p { margin-bottom: 0.5rem; }
+
+.qa-question-text p:last-child { margin-bottom: 0; }
 .qa-number {
   font-family: var(--mono); font-size: 0.75rem; color: var(--accent);
   background: var(--accent-glow); border: 1px solid rgba(160, 120, 24, 0.2);
@@ -344,6 +350,10 @@ function getItemAsker(item) {
   return item.asker || '';
 }
 
+function getItemQuestion(item) {
+  return item.question || item.q || '';
+}
+
 // 纯文本 → 可显示 HTML（保留段落结构）
 function textToHtml(text) {
   if (!text) return '';
@@ -408,12 +418,14 @@ function renderList() {
 
     const title = (getItemTitle(item) || '').toLowerCase();
     const answer = (getItemAnswer(item) || '').toLowerCase();
+    const question = (getItemQuestion(item) || '').toLowerCase();
     const tagStr = tags.map(t => t.toLowerCase());
     const idStr = String(item.id);
 
     const matchSearch =
       title.includes(searchQuery) ||
       answer.includes(searchQuery) ||
+      question.includes(searchQuery) ||
       tagStr.some(t => t.includes(searchQuery)) ||
       idStr === searchQuery ||
       idStr.padStart(2, '0') === searchQuery;
@@ -433,6 +445,8 @@ function renderList() {
 
   qaList.innerHTML = filtered.map(item => {
     const title = cleanTitle(getItemTitle(item));
+    const questionText = getItemQuestion(item);
+    const questionHtml = questionText ? textToHtml(questionText) : '';
     const answerHtml = textToHtml(getItemAnswer(item));
     const date = getItemDate(item);
     const asker = getItemAsker(item);
@@ -474,6 +488,8 @@ function renderList() {
         </div>
         <div class="qa-answer">
           <div class="qa-answer-inner">
+            ${questionHtml ? `<div class="qa-question-text">${highlightText(questionHtml)}</div>
+            <hr style="margin:1.2rem 0;border:none;border-top:1px dashed var(--border);">` : ''}
             <div class="qa-answer-text">${highlightText(answerHtml)}</div>
             ${linksHtml}
           </div>
