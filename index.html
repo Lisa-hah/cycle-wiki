@@ -354,15 +354,33 @@ function getItemQuestion(item) {
   return item.question || item.q || '';
 }
 
-// 纯文本 → 可显示 HTML（保留段落结构）
+// 纯文本 → 可显示 HTML（保留段落结构，智能合并PDF硬换行）
 function textToHtml(text) {
   if (!text) return '';
-  // 先按双换行分段
+  // 先按双换行分段（真实段落边界）
   const paragraphs = text.split(/\n\s*\n/);
   return paragraphs.map(p => {
-    // 段内单换行变 <br>
-    const lines = p.trim().replace(/\n/g, '<br>');
-    return `<p>${lines}</p>`;
+    p = p.trim();
+    if (!p) return '';
+    // 拆分单换行，智能判断：句末标点后的是逻辑换行，其余合并
+    const lines = p.split('\n');
+    let result = '';
+    for (let i = 0; i < lines.length; i++) {
+      const line = lines[i].trim();
+      if (!line) continue;
+      if (result === '') {
+        result = line;
+      } else {
+        // 前一行末尾是句末标点则为逻辑换行，否则合并
+        const prevChar = result.charAt(result.length - 1);
+        if (/[。！？…~》）」』]/.test(prevChar)) {
+          result += '<br>' + line;
+        } else {
+          result += line;
+        }
+      }
+    }
+    return `<p>${result}</p>`;
   }).join('');
 }
 
